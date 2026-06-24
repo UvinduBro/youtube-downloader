@@ -1,17 +1,12 @@
 # Stack
 - pnpm
-- WXT extension framework
-- Svelte 5 (content scripts and popup)
-- TypeScript (100% type safety, let TypeScript infer return types)
-- @ffmpeg/ffmpeg for video/audio processing
-- @webext-core/messaging for message passing
-- Chromium (Chrome, Edge, Opera) MV3 + Firefox MV3
-  - Single shared code path; branch only when an API genuinely diverges
-  - Offscreen API is Chrome-only; Firefox falls back to a hidden iframe hosted by the background event page (see `background/handlers/processor.ts`)
-  - Firefox manifest is emitted via the `manifest` function in `wxt.config.ts` (no `offscreen` permission, no `minimum_chrome_version`, gets `browser_specific_settings.gecko`)
+- Plain Manifest V3 Chrome extension - no build framework
+- TypeScript (strict, let TypeScript infer return types)
+- `chrome.*` APIs directly (Chrome-only, no cross-browser polyfill)
+- `tsc` compiles `src/**/*.ts` to `dist/`; `scripts/copy-static-assets.mjs` copies `manifest.json`, `popup.html`, `popup.css`, and `icons/` into `dist/`
+- Relative imports use explicit `.js` extensions (required by `moduleResolution: NodeNext`) even though the source files are `.ts`
 
 # Code style
-- Use the `browser` namespace
 - Use early returns for readability and maintainability
 - Use functional programming
 - Use async/await whenever possible
@@ -26,6 +21,7 @@
 - If a callback arrow function has a typed param, don't annotate the type explicitly
 - Avoid nested try/catch - flatten with early returns or extracted functions
 - Apply parallel modifications whenever possible
+- Prefer a `Set`/lookup map over a regex when matching a fixed list of literal characters - easier to read and avoids regex-literal escaping pitfalls (see `lib/sanitize-filename.ts`)
 
 # Naming conventions
 - Variables and functions: `camelCase`, full words (no abbreviations)
@@ -41,19 +37,22 @@
 - Strings: use enums; if no enum fits, use a descriptive `SCREAMING_SNAKE_CASE` constant
 - Numbers: use a descriptive `SCREAMING_SNAKE_CASE` constant
 
-# Svelte
-- Single-use functions: inline them
-- `@attach` arrow functions in templates: extract to named functions in the script block
-
-# Storage
-- Don't automatically persist to storage - rely on fallback values; only use storage when the user has explicitly set something
-
 # UI copy
 - No full stops at end of messages
 - Informal tone
 
-# Linting
-After each modification, lint with oxlint, ESLint, Stylelint, svelte-check, and `npx fallow audit`.
+# Dev workflow
+```sh
+pnpm install
+pnpm build   # tsc + copy static assets -> dist/
+pnpm watch   # tsc --watch (reload the unpacked extension manually after each build)
+```
+Load `dist/` as an unpacked extension at `chrome://extensions`.
 
-# Dev server
-`scripts/dev-server.ts` auto-rebuilds and reloads the extension and every YouTube page on any file change under `src/`.
+# Known limitations
+This is a deliberately minimal rebuild, not a port of the full-featured extension on the other branches of this repo. It only handles the single happy path:
+- No playlists, subscriptions, subtitles, or multi-track audio
+- No Firefox support
+- Only downloads YouTube's progressive (combined video+audio) formats, which cap out well below 4K for most videos and don't exist at all for some videos
+- No bypass for YouTube's `n`-parameter throttling, so downloads may be slower than ideal
+- No SABR/CDN fallback chain - if the watch-page scrape or signature decipher breaks because YouTube changed something, there's no second path
