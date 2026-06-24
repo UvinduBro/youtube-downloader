@@ -1,20 +1,10 @@
 /node_modules/
 /dist/
-/dist_packed/
-/.output/
-/.wxt/
-/.chrome-for-testing/
-/.verify-output/
+*.zip
 
 .DS_Store
 .idea/
 *.log
 .claude/
-user-profiles/
-keys/
 .env
 .env.local
-
-# Ad hoc debug artifacts from scripts/
-/scripts/*.png
-
